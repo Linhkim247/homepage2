@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Thư Viện</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&family=JetBrains+Mono:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<script>
+tailwind.config = {
+theme: {
+extend: {
+fontFamily: {
+sans: ['Outfit'],
+mono: ['JetBrains Mono'],
+digital: ['Share Tech Mono'],
+},
+colors: {
+neonBlue: '#0891b2',
+neonPurple: '#7c3aed',
+neonGreen: '#059669',
+}
+}}}
+</script>
+
+<style>
+* { user-select: none }
+body { background: transparent; color:#1e293b;height: max-content; }
+
+.glass-panel{
+background:rgba(255,255,255,.85);
+backdrop-filter:blur(8px);
+border:1px solid #e2e8f0;
+transition:.3s
+}
+
+.data-updated{
+border-color:#0891b2;
+box-shadow:0 0 15px rgba(8,145,178,.2)
+}
+
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
+</style>
+</head>
+
+<body class="p-6 font-sans">
+
+<!-- HEADER -->
+<div class="flex justify-between items-center mb-8 border-b pb-6">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="relative flex h-3 w-3">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-neonBlue opacity-75"></span>
+<span class="relative inline-flex rounded-full h-3 w-3 bg-neonBlue"></span>
+</span>
+<span id="system-status" class="text-neonBlue text-xs font-mono font-bold">REALTIME CONNECTED</span>
+</div>
+
+<h1 class="text-3xl font-bold">
+THƯ VIỆN SỐ
+<span class="text-transparent bg-clip-text bg-gradient-to-r from-neonBlue to-neonPurple">
+DASHBOARD
+</span>
+</h1>
+</div>
+
+<div class="hidden md:block text-right">
+<div class="text-xs font-mono text-slate-400 mb-1">System Time</div>
+<div id="clock" class="text-4xl font-digital">--:--:--</div>
+<div id="date" class="text-xs font-mono text-slate-500 mt-1">--/--/----</div>
+</div>
+</div>
+
+<!-- SCORECARDS -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+
+<div id="card-total" class="glass-panel p-6 rounded-xl">
+<div class="text-xs font-mono text-slate-500 mb-2">TỔNG LƯỢT MƯỢN</div>
+<div id="val-total" class="text-4xl font-bold font-mono">---</div>
+</div>
+
+<div id="card-active" class="glass-panel p-6 rounded-xl">
+<div class="text-xs font-mono text-slate-500 mb-2">ĐANG MƯỢN</div>
+<div id="val-active" class="text-4xl font-bold font-mono">---</div>
+</div>
+
+<div id="card-returned" class="glass-panel p-6 rounded-xl">
+<div class="text-xs font-mono text-slate-500 mb-2">ĐÃ TRẢ</div>
+<div id="val-returned" class="text-4xl font-bold font-mono">---</div>
+<div id="percent-returned" class="text-xs text-neonGreen font-mono mt-1">--%</div>
+</div>
+
+<div id="card-overdue" class="glass-panel p-6 rounded-xl bg-red-50">
+<div class="text-xs font-mono text-red-500 mb-2">QUÁ HẠN</div>
+<div id="val-overdue" class="text-4xl font-bold font-mono text-red-600">---</div>
+</div>
+
+</div>
+
+<script>
+const SHEET_ID = '1D0H2qnZmc7yw_yVbwlPOQbKqqr0Q_DMGynxDh8jV0SU';
+const GID = '1461881900';
+const URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}`;
+
+function parseCSV(t){
+return t.split('\n').map(r=>r.split(','))
+}
+
+async function fetchData(){
+const res = await fetch(URL + '&_=' + Date.now());
+const text = await res.text();
+const rows = parseCSV(text);
+const d = rows[1];
+
+update('card-total','val-total',d[0]);
+update('card-active','val-active',d[1]);
+update('card-returned','val-returned',d[2]);
+update('card-overdue','val-overdue',d[3]);
+
+const pct = d[0]>0?Math.round(d[2]/d[0]*100):0;
+document.getElementById('percent-returned').innerText = pct+'%';
+}
+
+function update(card,id,val){
+const el=document.getElementById(id);
+const old=el.innerText;
+el.innerText=val;
+if(old!=='---' && old!=val){
+const c=document.getElementById(card);
+c.classList.add('data-updated');
+setTimeout(()=>c.classList.remove('data-updated'),800);
+}
+}
+
+function clock(){
+const n=new Date();
+document.getElementById('clock').innerText=n.toLocaleTimeString('vi-VN');
+document.getElementById('date').innerText=n.toLocaleDateString('vi-VN');
+}
+setInterval(clock,1000);
+setInterval(fetchData,5000);
+clock(); fetchData();
+</script>
+
+</body>
+</html>
